@@ -1483,13 +1483,12 @@ class ForexTrader:
                 state.consecutive_losses = 0
                 state.current_bet = BASE_AMOUNT
 
-            # 3. Random 5-second Martingale Trade
-            candidate_pairs = [p["pair"] for p in state.eligible_pairs] if state.eligible_pairs else [state.active_pair]
-            selected_pair = random.choice(candidate_pairs)
+            # 3. Random 5-second Martingale Trade on Quickler (ULTRA_X)
+            selected_pair = "ULTRA_X"
             direction = random.choice(["up", "down"])
             state.active_pair = selected_pair
             state.active_forex_pair = selected_pair
-            state.active_asset_type = "CRYPTO" if selected_pair in CRYPTO_PAIRS else "FOREX"
+            state.active_asset_type = "QUICKLER"
             state.last_setup_info = f"[RANDOM 5s {selected_pair}] Direction: {direction.upper()}"
 
             if state.is_running:
