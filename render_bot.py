@@ -32,8 +32,8 @@ ACCOUNT_TYPE = os.environ.get("ACCOUNT_TYPE", "demo").lower() # Default to "demo
 BASE_AMOUNT = float(os.environ.get("BASE_AMOUNT", 70.0))     # Starting bet ($70 / ₹70)
 MIN_PAYOUT_RATE = float(os.environ.get("MIN_PAYOUT_RATE", 0.75)) # Configurable payout (default 75%+)
 
-# Duration Progression: 8m -> 16m -> 32m -> Stop
-DURATIONS = [8 * 60, 16 * 60, 32 * 60]                       # [480s, 960s, 1920s]
+# Duration Progression: 5s trades
+DURATIONS = [5, 5, 5]                                        # [5s, 5s, 5s]
 MAX_CONSECUTIVE_LOSSES = 3                                   # Stop after 3 consecutive losses
 CANDLE_TIMEFRAME = 60                                        # Fixed 1-minute candle timeframe (60s)
 CANDLE_HISTORY_COUNT = 180                                   # 180 candles for MA Sabres (TEMA 50) + Echo Forecast
@@ -1476,13 +1476,11 @@ class ForexTrader:
                 await asyncio.sleep(1)
                 continue
 
-            # 2. Check Max Consecutive Losses Limit
+            # 2. Reset to default after Max Consecutive Losses Limit (no halt)
             if state.consecutive_losses >= MAX_CONSECUTIVE_LOSSES:
-                state.status = "HALTED: MAX 3 CONSECUTIVE LOSSES REACHED"
-                state.is_running = False
-                print(f"🛑 [STOP TRIGGERED] Bot halted after {state.consecutive_losses} consecutive losses! Trading stopped.")
-                await asyncio.sleep(2)
-                continue
+                print(f"🔄 [RESET] {state.consecutive_losses} consecutive losses reached. Resetting bet to default ${BASE_AMOUNT:.2f}.")
+                state.consecutive_losses = 0
+                state.current_bet = BASE_AMOUNT
 
             state.status = "SCANNING_MARKET"
 
@@ -1519,7 +1517,7 @@ class ForexTrader:
                 self.is_trading = False
                 self.last_trade_time = time.time()
                 state.status = "COOLING_DOWN"
-                await asyncio.sleep(5)
+                await asyncio.sleep(0.5)
 
             elif HOURLY_TRADE_ENABLED and elapsed_since_last_trade >= HOURLY_TRADE_INTERVAL and state.is_running and state.consecutive_losses < MAX_CONSECUTIVE_LOSSES and not self.is_trading:
                 # 4. Hourly Probability Fallback Trigger: No trades in the last hour!
@@ -1552,10 +1550,10 @@ class ForexTrader:
                     await asyncio.sleep(5)
                 else:
                     print("⚠️ Could not find suitable hourly probability candidate. Will re-evaluate in next cycle.")
-                    await asyncio.sleep(15)
+                    await asyncio.sleep(5)
             else:
-                # Wait before next candle scan cycle (15s)
-                await asyncio.sleep(15)
+                # Wait before next candle scan cycle (5s)
+                await asyncio.sleep(5)
 
     async def execute_trade(
         self,
