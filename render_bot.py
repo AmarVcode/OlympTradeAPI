@@ -1,4 +1,5 @@
 import asyncio
+import random
 import os
 import sys
 import time
@@ -1482,78 +1483,25 @@ class ForexTrader:
                 state.consecutive_losses = 0
                 state.current_bet = BASE_AMOUNT
 
-            state.status = "SCANNING_MARKET"
+            # 3. Random 5-second Martingale Trade
+            candidate_pairs = [p["pair"] for p in state.eligible_pairs] if state.eligible_pairs else [state.active_pair]
+            selected_pair = random.choice(candidate_pairs)
+            direction = random.choice(["up", "down"])
+            state.active_pair = selected_pair
+            state.active_forex_pair = selected_pair
+            state.active_asset_type = "CRYPTO" if selected_pair in CRYPTO_PAIRS else "FOREX"
+            state.last_setup_info = f"[RANDOM 5s {selected_pair}] Direction: {direction.upper()}"
 
-            # 3. Standard Dual-Indicator Confluence Scan
-            candidate_pairs = [p["pair"] for p in state.eligible_pairs[:6]] if state.eligible_pairs else [state.active_pair]
-            signal_found = None
-            selected_pair = state.active_pair
-
-            for pair in candidate_pairs:
-                if not state.is_running:
-                    break
-                state.active_pair = pair
-                state.active_forex_pair = pair
-                state.active_asset_type = "CRYPTO" if pair in CRYPTO_PAIRS else "FOREX"
-                sig = await self.scan_for_signal(pair)
-                if sig:
-                    signal_found = sig
-                    selected_pair = pair
-                    break
-                # Short pause between scanning pairs
-                await asyncio.sleep(1.0)
-
-            # Update hourly timer state
-            elapsed_since_last_trade = time.time() - self.last_trade_time
-            state.time_since_last_trade = int(elapsed_since_last_trade)
-            state.time_until_hourly_trade = max(0, HOURLY_TRADE_INTERVAL - int(elapsed_since_last_trade))
-
-            if signal_found and state.is_running and state.consecutive_losses < MAX_CONSECUTIVE_LOSSES:
+            if state.is_running:
                 self.is_trading = True
                 state.status = "TRADE_IN_PROGRESS"
-                state.last_trade_type = "CONFLUENCE"
-                await self.execute_trade(round_num, selected_pair, signal_found, trade_type="CONFLUENCE")
+                state.last_trade_type = "RANDOM_5S"
+                await self.execute_trade(round_num, selected_pair, direction, trade_type="RANDOM_5S")
                 round_num += 1
                 self.is_trading = False
                 self.last_trade_time = time.time()
                 state.status = "COOLING_DOWN"
                 await asyncio.sleep(0.5)
-
-            elif HOURLY_TRADE_ENABLED and elapsed_since_last_trade >= HOURLY_TRADE_INTERVAL and state.is_running and state.consecutive_losses < MAX_CONSECUTIVE_LOSSES and not self.is_trading:
-                # 4. Hourly Probability Fallback Trigger: No trades in the last hour!
-                mins_elapsed = round(elapsed_since_last_trade / 60)
-                print(f"\n⏰ [HOURLY PROBABILITY TRIGGER] No trades placed in the last {mins_elapsed} minutes!")
-                print("🔍 Scanning eligible Forex & Crypto pairs to punch trade with HIGHEST statistical probability...")
-                state.status = "SCANNING_HOURLY_PROBABILITY"
-
-                best_candidate = await self.find_highest_probability_trade()
-                if best_candidate and state.is_running and state.consecutive_losses < MAX_CONSECUTIVE_LOSSES:
-                    print(f"🎯 [HOURLY TRADE SELECTED] Pair: {best_candidate['pair']} | Dir: {best_candidate['direction'].upper()} | Win Prob: {best_candidate['probability']}% | Payout: {best_candidate['payout']}%")
-                    print(f"   Reason: Echo {best_candidate['echo_dir']} (Corr: {best_candidate['echo_corr']:.2f}, Proj: {best_candidate['echo_proj']:+.2f}%) & MA Sabres {best_candidate['sabres_dir']}")
-                    state.last_setup_info = f"[HOURLY {best_candidate['pair']} 1m] Prob: {best_candidate['probability']}% {best_candidate['direction'].upper()} (Echo: {best_candidate['echo_dir']}, Sabres: {best_candidate['sabres_dir']})"
-
-                    self.is_trading = True
-                    state.status = "TRADE_IN_PROGRESS"
-                    state.last_trade_type = "HOURLY_PROB"
-                    state.last_evaluated_prob = best_candidate['probability']
-                    await self.execute_trade(
-                        round_num,
-                        best_candidate['pair'],
-                        best_candidate['direction'],
-                        trade_type="HOURLY_PROB",
-                        prob=best_candidate['probability']
-                    )
-                    round_num += 1
-                    self.is_trading = False
-                    self.last_trade_time = time.time()
-                    state.status = "COOLING_DOWN"
-                    await asyncio.sleep(5)
-                else:
-                    print("⚠️ Could not find suitable hourly probability candidate. Will re-evaluate in next cycle.")
-                    await asyncio.sleep(5)
-            else:
-                # Wait before next candle scan cycle (5s)
-                await asyncio.sleep(5)
 
     async def execute_trade(
         self,
