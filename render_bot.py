@@ -28,7 +28,7 @@ if os.path.exists(_env_path):
                     os.environ[_k] = _v
 
 PORT = int(os.environ.get("PORT", 10000))
-ACCOUNT_TYPE = os.environ.get("ACCOUNT_TYPE", "real").lower() # Default to "real" for Live Trading
+ACCOUNT_TYPE = os.environ.get("ACCOUNT_TYPE", "demo").lower() # Default to "demo" for Demo Trading
 BASE_AMOUNT = float(os.environ.get("BASE_AMOUNT", 70.0))     # Starting bet ($70 / ₹70)
 MIN_PAYOUT_RATE = float(os.environ.get("MIN_PAYOUT_RATE", 0.75)) # Configurable payout (default 75%+)
 
