@@ -10,7 +10,7 @@ from olymptrade_ws import OlympTradeClient
 # ⚙️ EXHAUSTION SPIKE REVERSAL (SETUP A) + MARTINGALE CONFIGURATION
 # =====================================================================
 ACCOUNT_TYPE = "demo"          # "real" for Live Account, "demo" for Demo Account
-BASE_AMOUNT = 70.0             # Starting base bet ($70)
+BASE_AMOUNT = 100.0             # Starting base bet ($70)
 PAYOUT_RATE = 0.85             # Quickler payout rate (85%)
 ASSET_PAIR = "ULTRA_X"         # Quickler 5-second asset ticker
 TRADE_DURATION = 5             # 5 seconds
