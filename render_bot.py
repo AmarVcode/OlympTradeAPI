@@ -1651,10 +1651,11 @@ class ForexTrader:
                 print(f"➡️ [STEP 3] Loss 2: Next Duration -> 32m (1920s) | Next Bet -> ${state.current_bet:.2f}")
 
             elif state.consecutive_losses >= MAX_CONSECUTIVE_LOSSES:
-                # 3 Consecutive Losses -> STOP TRADING!
-                state.is_running = False
-                state.status = "HALTED: MAX 3 CONSECUTIVE LOSSES REACHED"
-                print(f"\n🛑 [MAX LOSS LIMIT REACHED] 3 Consecutive Losses hit! Bot is now STOPPED completely.")
+                # 3 Consecutive Losses -> Reset to default bet and continue trading
+                state.consecutive_losses = 0
+                state.current_bet = BASE_AMOUNT
+                state.current_duration_seconds = DURATIONS[0]
+                print(f"\n🔄 [RESET] 3 Consecutive Losses hit! Resetting bet to default ${BASE_AMOUNT:.2f} and continuing.")
 
             state.recent_trades.appendleft({
                 "round": round_num,
