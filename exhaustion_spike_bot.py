@@ -24,11 +24,11 @@ INVERT_SIGNALS = True          # True = INVERTED MODE (Surge UP -> BUY UP, Surge
                                # False = Reversal Mode (Surge UP -> SELL DOWN, Surge DOWN -> BUY UP)
 
 # Risk & Bankroll Management
-MAX_MARTINGALE_STEPS = 4       # Max consecutive losses before safety reset (70 -> 153 -> 333 -> 725)
-STOP_LOSS = 1500.0             # Max session drawdown before automatic emergency halt ($)
-TAKE_PROFIT = 500.0            # Target session profit to lock in and stop ($)
-MAX_ROUNDS = 0                 # 0 = run continuously until Ctrl+C or SL/TP hit
-DELAY_AFTER_TRADE = 3          # Buffer seconds after a trade closes before scanning setups
+MAX_MARTINGALE_STEPS = 0       # 0 = no consecutive loss stop/reset
+STOP_LOSS = 0.0                # 0 = no stop-loss halt
+TAKE_PROFIT = 0.0              # 0 = no take-profit halt
+MAX_ROUNDS = 0                 # 0 = run continuously until Ctrl+C
+DELAY_AFTER_TRADE = 0          # 0 = no extra delay after 5s trade closes
 # =====================================================================
 
 def get_token() -> str:
@@ -283,16 +283,16 @@ class ExhaustionSpikeBot:
                     break
 
                 # Risk Limit Checks
-                if self.net_session_pnl <= -STOP_LOSS:
+                if STOP_LOSS > 0 and self.net_session_pnl <= -STOP_LOSS:
                     print(f"\n🛑 STOP-LOSS HIT (-${abs(self.net_session_pnl):.2f})! Halting bot to preserve capital.")
                     break
 
-                if self.net_session_pnl >= TAKE_PROFIT:
+                if TAKE_PROFIT > 0 and self.net_session_pnl >= TAKE_PROFIT:
                     print(f"\n🎉 TAKE-PROFIT TARGET HIT (+${self.net_session_pnl:.2f})! Locking in session profit.")
                     break
 
                 # Martingale Safety Cap Check
-                if self.consecutive_losses >= MAX_MARTINGALE_STEPS:
+                if MAX_MARTINGALE_STEPS > 0 and self.consecutive_losses >= MAX_MARTINGALE_STEPS:
                     print(f"\n⚠️ Max Martingale Steps ({MAX_MARTINGALE_STEPS}) reached!")
                     print(f"🔄 Resetting bet to base amount ${BASE_AMOUNT:.2f} to protect bankroll.\n")
                     self.current_amount = BASE_AMOUNT
